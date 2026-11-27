@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#10131d">
+  <title>Galgame Player</title>
+
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #f3f4fa;
+      background: #10131d;
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: #10131d;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid #464e68;
+      border-radius: 8px;
+      padding: 10px 15px;
+      background: #242b3d;
+      color: #f3f4fa;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: #9d8df2;
+      background: #303850;
+    }
+
+    button:active {
+      transform: scale(.98);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #app {
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: fixed;
+      z-index: 20;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: rgba(12, 15, 24, .88);
+      border-bottom: 1px solid rgba(255, 255, 255, .12);
+      backdrop-filter: blur(12px);
+    }
+
+    .title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar button {
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+
+    .game {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(135deg, #252d45, #544b69);
+      background-size: cover;
+      background-position: center;
+    }
+
+    .character {
+      position: absolute;
+      z-index: 2;
+      top: 58px;
+      right: 0;
+      bottom: 190px;
+      left: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .character img {
+      width: auto;
+      height: 100%;
+      max-width: 90%;
+      object-fit: contain;
+      object-position: bottom center;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .35));
+    }
+
+    .dialog-wrap {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      padding: 18px 22px 20px;
+      background: linear-gradient(
+        to bottom,
+        rgba(10, 13, 22, .72),
+        rgba(10, 13, 22, .96)
+      );
+      border-top: 1px solid rgba(255, 255, 255, .18);
+    }
+
+    .speaker {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #e2d9ff;
+    }
+
+    .text {
+      min-height: 58px;
+      max-width: 1050px;
+      line-height: 1.85;
+      font-size: clamp(16px, 2vw, 21px);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .continue {
+      margin-top: 10px;
+      text-align: right;
+      color: #c7bcff;
+      font-size: 13px;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: .35;
+      }
+    }
+
+    .choices {
+      display: grid;
+      gap: 9px;
+      margin-top: 14px;
+      max-width: 850px;
+    }
+
+    .choices button {
+      width: 100%;
+      text-align: left;
+      background: rgba(42, 48, 70, .92);
+      border-color: rgba(197, 186, 255, .35);
+    }
+
+    .empty,
+    .welcome {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      background:
+        radial-gradient(circle at top, #313852, transparent 55%),
+        #10131d;
+    }
+
+    .welcome-panel {
+      width: min(560px, 100%);
+      padding: 30px;
+      border: 1px solid #3c445c;
+      border-radius: 14px;
+      background: rgba(26, 31, 46, .95);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+    }
+
+    .welcome-panel h1 {
+      margin: 0 0 12px;
+      font-size: 27px;
+    }
+
+    .welcome-panel p {
+      margin: 8px 0 22px;
+      color: #abb2c8;
+      line-height: 1.7;
+    }
+
+    .primary {
+      background: #7563d7;
+      border-color: #9d8df2;
+    }
+
+    .status {
+      margin-top: 14px;
+      color: #8f99b5;
+      font-size: 13px;
+    }
+
+    .modal {
+      position: fixed;
+      z-index: 50;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, .65);
+    }
+
+    .modal-panel {
+      width: min(450px, 100%);
+      padding: 22px;
+      border: 1px solid #454d66;
+      border-radius: 12px;
+      background: #1b2130;
+    }
+
+    .modal-panel h2 {
+      margin-top: 0;
+      font-size: 19px;
+    }
+
+    .modal-panel p {
+      color: #b6bdd0;
+      line-height: 1.6;
+    }
+
+    .save-list {
+      display: grid;
+      gap: 8px;
+      margin: 15px 0;
+    }
+
+    @media (max-width: 680px) {
+      body {
+        overflow: auto;
+      }
+
+      .topbar {
+        height: 52px;
+        padding: 0 11px;
+      }
+
+      .toolbar button {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+
+      .character {
+        top: 52px;
+        bottom: 245px;
+      }
+
+      .dialog-wrap {
+        padding: 15px 14px 16px;
+      }
+
+      .text {
+        font-size: 16px;
+        line-height: 1.75;
+      }
+
+      .speaker {
+        font-size: 15px;
+      }
+
+      .welcome-panel {
+        padding: 24px 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app"></div>
+
+  <input
+    id="projectFile"
+    class="hidden"
+    type="file"
+    accept=".json,application/json"
+  >
+
+  <script>
+    const STORAGE_KEY = "galgame-player-progress";
+
+    let project = null;
+    let currentNodeId = "";
+    let runtimeVars = {};
+    let gameStarted = false;
+
+    const app = document.querySelector("#app");
+    const projectFile = document.querySelector("#projectFile");
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function getNode(id) {
+      return project?.nodes?.find(node => node.id === id) || null;
+    }
+
+    function getCharacter(id) {
+      return project?.characters?.find(character => character.id === id) || null;
+    }
+
+    function getPose(id) {
+      for (const character of project?.characters || []) {
+        const pose = character.poses?.find(item => item.id === id);
+        if (pose) return pose;
+      }
+      return null;
+    }
+
+    function getScene(id) {
+      return project?.scenes?.find(scene => scene.id === id) || null;
+    }
+
+    function showWelcome(message = "") {
+      app.innerHTML = `
+        <main class="welcome">
+          <section class="welcome-panel">
+            <h1>Galgame Player</h1>
+            <p>
+              这是只读播放器。导入编辑器导出的工程文件后即可开始游玩。
+            </p>
+            <button class="primary" id="importProject">
+              导入工程
+            </button>
+            <div class="status">${escapeHtml(message)}</div>
+          </section>
+        </main>
+      `;
+
+      document.querySelector("#importProject").onclick = () => {
+        projectFile.value = "";
+        projectFile.click();
+      };
+    }
+
+    function renderGame() {
+      const node = getNode(currentNodeId);
+
+      if (!node) {
+        app.innerHTML = `
+          <main class="empty">
+            <section class="welcome-panel">
+              <h1>剧情结束</h1>
+              <p>本次游玩已经结束。</p>
+              <button class="primary" id="restartGame">重新开始</button>
+            </section>
+          </main>
+        `;
+
+        document.querySelector("#restartGame").onclick = startGame;
+        return;
+      }
+
+      const scene = getScene(node.scene);
+      const character = getCharacter(node.speaker);
+      const pose = getPose(node.pose);
+
+      const backgroundStyle = scene?.src
+        ? `background-image: url("${scene.src}")`
+        : "";
+
+      app.innerHTML = `
+        <header class="topbar">
+          <div class="title">${escapeHtml(project.name || "Galgame")}</div>
+          <div class="toolbar">
+            <button id="saveGame" title="保存当前进度">保存</button>
+            <button id="loadGame" title="读取保存进度">读取</button>
+            <button id="restartGame" title="重新开始">重开</button>
+            <button id="changeProject" title="导入其他工程">工程</button>
+          </div>
+        </header>
+
+        <main class="game" style="${backgroundStyle}">
+          <div class="character">
+            ${
+              pose?.src
+                ? `<img src="${pose.src}" alt="">`
+                : ""
+            }
+          </div>
+
+          <section class="dialog-wrap" id="dialog">
+            <div class="speaker">
+              ${escapeHtml(character?.name || "旁白")}
+            </div>
+
+            <div class="text">
+              ${escapeHtml(node.text || "")}
+            </div>
+
+            ${
+              node.choices?.length
+                ? `<div class="choices">
+                    ${node.choices.map((choice, index) => `
+                      <button data-choice="${index}">
+                        ${escapeHtml(choice.text || "继续")}
+                      </button>
+                    `).join("")}
+                  </div>`
+                : `<div class="continue">点击对话框继续 ›</div>`
+            }
+          </section>
+        </main>
+      `;
+
+      document.querySelector("#saveGame").onclick = saveGame;
+      document.querySelector("#loadGame").onclick = loadGame;
+      document.querySelector("#restartGame").onclick = startGame;
+      document.querySelector("#changeProject").onclick = () => {
+        projectFile.value = "";
+        projectFile.click();
+      };
+
+      if (node.choices?.length) {
+        document.querySelectorAll("[data-choice]").forEach(button => {
+          button.onclick = () => {
+            const index = Number(button.dataset.choice);
+            choose(node.choices[index]);
+          };
+        });
+      } else {
+        document.querySelector("#dialog").onclick = () => {
+          goNext(node);
+        };
+      }
+    }
+
+    function compareValues(left, operator, right) {
+      switch (operator) {
+        case ">": return left > right;
+        case "<": return left < right;
+        case ">=": return left >= right;
+        case "<=": return left <= right;
+        case "!=": return left != right;
+        case "==": return left == right;
+        default: return false;
+      }
+    }
+
+    function conditionPassed(node) {
+      if (!node.condition) return true;
+
+      const condition = node.condition;
+      const variable = project.variables?.find(
+        item => item.id === condition.variable
+      );
+
+      if (!variable) return false;
+
+      const currentValue = runtimeVars[condition.variable];
+
+      if (variable.type === "boolean") {
+        const expected = ["true", "1", "开", true].includes(condition.value);
+        return compareValues(currentValue, condition.op, expected);
+      }
+
+      return compareValues(
+        Number(currentValue || 0),
+        condition.op,
+        Number(condition.value || 0)
+      );
+    }
+
+    function applyEffects(effects = []) {
+      for (const effect of effects) {
+        const variable = project.variables?.find(
+          item => item.id === effect.variable
+        );
+
+        if (!variable) continue;
+
+        if (effect.op === "toggle") {
+          runtimeVars[variable.id] = !Boolean(runtimeVars[variable.id]);
+        } else if (effect.op === "set") {
+          runtimeVars[variable.id] =
+            variable.type === "boolean"
+              ? Boolean(effect.value)
+              : Number(effect.value || 0);
+        } else {
+          runtimeVars[variable.id] =
+            Number(runtimeVars[variable.id] || 0) +
+            Number(effect.value || 0);
+        }
+      }
+    }
+
+    function choose(choice) {
+      applyEffects(choice.effects || []);
+
+      if (!choice.target) {
+        finishGame();
+        return;
+      }
+
+      currentNodeId = choice.target;
+      showValidNode();
+    }
+
+    function goNext(node) {
+      const currentIndex = project.nodes.findIndex(
+        item => item.id === node.id
+      );
+
+      const nextId =
+        node.next ||
+        project.nodes[currentIndex + 1]?.id ||
+        "";
+
+      if (!nextId) {
+        finishGame();
+        return;
+      }
+
+      currentNodeId = nextId;
+      showValidNode();
+    }
+
+    function showValidNode() {
+      let safetyCounter = 0;
+
+      while (currentNodeId && safetyCounter < 1000) {
+        const node = getNode(currentNodeId);
+
+        if (!node) {
+          finishGame();
+          return;
+        }
+
+        if (conditionPassed(node)) {
+          renderGame();
+          return;
+        }
+
+        currentNodeId = node.next || "";
+        safetyCounter++;
+      }
+
+      finishGame();
+    }
+
+    function startGame() {
+      if (!project) {
+        showWelcome("请先导入工程文件");
+        return;
+      }
+
+      gameStarted = true;
+      currentNodeId = project.start || project.nodes?.[0]?.id || "";
+      runtimeVars = Object.fromEntries(
+        (project.variables || []).map(variable => [
+          variable.id,
+          variable.value
+        ])
+      );
+
+      showValidNode();
+    }
+
+    function finishGame() {
+      app.innerHTML = `
+        <main class="empty">
+          <section class="welcome-panel">
+            <h1>故事结束</h1>
+            <p>感谢游玩《${escapeHtml(project?.name || "未命名工程")}》</p>
+            <button class="primary" id="restartGame">重新开始</button>
+          </section>
+        </main>
+      `;
+
+      document.querySelector("#restartGame").onclick = startGame;
+    }
+
+    function saveGame() {
+      if (!project || !gameStarted) return;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        projectName: project.name,
+        nodeId: currentNodeId,
+        variables: runtimeVars
+      }));
+
+      alert("进度已保存");
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+
+      if (!raw) {
+        alert("没有找到保存进度");
+        return;
+      }
+
+      try {
+        const saved = JSON.parse(raw);
+
+        if (!project || saved.projectName !== project.name) {
+          alert("保存进度与当前工程不匹配");
+          return;
+        }
+
+        currentNodeId = saved.nodeId;
+        runtimeVars = saved.variables || {};
+        gameStarted = true;
+        showValidNode();
+      } catch {
+        alert("保存进度损坏");
+      }
+    }
+
+    function importProject(file) {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+
+          if (
+            !imported ||
+            !Array.isArray(imported.nodes) ||
+            !Array.isArray(imported.characters) ||
+            !Array.isArray(imported.scenes) ||
+            !Array.isArray(imported.variables)
+          ) {
+            throw new Error("invalid project");
+          }
+
+          project = imported;
+          startGame();
+        } catch {
+          showWelcome("工程文件无效或格式不受支持");
+        }
+      };
+
+      reader.onerror = () => {
+        showWelcome("工程文件读取失败");
+      };
+
+      reader.readAsText(file);
+    }
+
+    projectFile.addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (file) importProject(file);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (!gameStarted || !project) return;
+
+      if (event.key === "Enter" || event.key === " ") {
+        const dialog = document.querySelector("#dialog");
+
+        if (dialog && !document.querySelector("[data-choice]")) {
+          event.preventDefault();
+          dialog.click();
+        }
+      }
+    });
+
+    showWelcome();
+  </script>
+</body>
+</html>
